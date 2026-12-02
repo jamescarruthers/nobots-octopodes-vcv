@@ -1,0 +1,113 @@
+# Builds the plugin for Linux, Windows and macOS on pushes to main and on pull
+# requests.
+# Pushing a tag such as v2.0.1 also publishes a GitHub release with the
+# .vcvplugin packages attached. The tag must match "version" in plugin.json.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+env:
+  RACK_SDK_VERSION: 2.6.4
+  TOOLCHAIN_DIR: /home/build/rack-plugin-toolchain
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Logic tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # libRack.so links against JACK and PulseAudio, which the runner lacks.
+      - name: Install libRack dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libjack-jackd2-0 libpulse0
+      - name: Get Rack SDK
+        run: |
+          curl -sSLo "$RUNNER_TEMP/sdk.zip" "https://vcvrack.com/downloads/Rack-SDK-$RACK_SDK_VERSION-lin-x64.zip"
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP"
+      - run: make test RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    # Cross-compiling toolchain maintained by the VCV community; it targets an
+    # old glibc so the Linux build runs on older distributions.
+    container:
+      image: ghcr.io/qno/rack-plugin-toolchain-win-linux:rack-sdk-2.5.2
+      options: --user root
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [win-x64, lin-x64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin
+        run: |
+          export PLUGIN_DIR="$GITHUB_WORKSPACE"
+          cd "$TOOLCHAIN_DIR"
+          make plugin-build-${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ env.TOOLCHAIN_DIR }}/plugin-build
+          if-no-files-found: error
+
+  build-mac:
+    name: mac-${{ matrix.platform }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            target: x86_64-apple-darwin
+          - platform: arm64
+            target: arm64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Rack SDK
+        run: |
+          curl -sSLo "$RUNNER_TEMP/sdk.zip" "https://vcvrack.com/downloads/Rack-SDK-$RACK_SDK_VERSION-mac-${{ matrix.platform }}.zip"
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP"
+      - name: Build plugin
+        run: |
+          command -v zstd || brew install zstd
+          export RACK_DIR="$RUNNER_TEMP/Rack-SDK"
+          export CROSS_COMPILE=${{ matrix.target }}
+          make dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.platform }}
+          path: dist/*.vcvplugin
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, build, build-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tag matches plugin.json
+        run: |
+          version=$(jq -r .version plugin.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "plugin.json version is v$version but the tag is $GITHUB_REF_NAME"
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Octopodes ${{ github.ref_name }}
+          files: artifacts/**/*.vcvplugin
+          generate_release_notes: true
