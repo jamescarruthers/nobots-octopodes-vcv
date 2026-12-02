@@ -76,7 +76,8 @@ Run the logic tests with `make test RACK_DIR=/path/to/Rack-SDK`.
 ## Releases
 
 `.github/workflows/build.yml` builds Linux, Windows and macOS (Intel and Apple
-silicon) packages on every push; download them from the run's artifacts. To
+silicon) packages on pushes to `main` and on pull requests; download them from the
+run's artifacts. To
 publish a release, set `version` in `plugin.json`, commit, then push a tag
 that matches it:
 

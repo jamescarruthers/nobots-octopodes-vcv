@@ -1,11 +1,12 @@
-# Builds the plugin for Linux, Windows and macOS on every push and pull request.
+# Builds the plugin for Linux, Windows and macOS on pushes to main and on pull
+# requests.
 # Pushing a tag such as v2.0.1 also publishes a GitHub release with the
 # .vcvplugin packages attached. The tag must match "version" in plugin.json.
 name: Build
 
 on:
   push:
-    branches: ["**"]
+    branches: [main]
     tags: ["v*"]
   pull_request:
 
@@ -23,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # libRack.so links against JACK and PulseAudio, which the runner lacks.
+      - name: Install libRack dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libjack-jackd2-0 libpulse0
       - name: Get Rack SDK
         run: |
           curl -sSLo "$RUNNER_TEMP/sdk.zip" "https://vcvrack.com/downloads/Rack-SDK-$RACK_SDK_VERSION-lin-x64.zip"
