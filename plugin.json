@@ -1,0 +1,47 @@
+{
+  "slug": "NobotsOctopodes",
+  "name": "Octopodes",
+  "version": "2.0.0",
+  "license": "proprietary",
+  "brand": "Nobots",
+  "author": "Nobots",
+  "authorEmail": "",
+  "authorUrl": "",
+  "pluginUrl": "",
+  "manualUrl": "",
+  "sourceUrl": "https://github.com/jamescarruthers/nobots-octopodes-vcv",
+  "donateUrl": "",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "Count",
+      "name": "COUNT",
+      "description": "Eight-step counter: one of eight gates is high, advancing on each clock",
+      "tags": ["Sequencer", "Clock modulator", "Logic"]
+    },
+    {
+      "slug": "Divide",
+      "name": "DIVIDE",
+      "description": "Clock divider with outputs /1 to /8",
+      "tags": ["Clock modulator", "Logic"]
+    },
+    {
+      "slug": "Shift",
+      "name": "SHIFT",
+      "description": "Eight-bit shift register with loop",
+      "tags": ["Logic", "Sequencer", "Random"]
+    },
+    {
+      "slug": "Adc",
+      "name": "ADC",
+      "description": "Eight-bit analogue-to-digital converter: voltage in, eight gates out",
+      "tags": ["Logic", "Utility", "Sample and hold"]
+    },
+    {
+      "slug": "Dac",
+      "name": "DAC",
+      "description": "Eight-bit digital-to-analogue converter: eight gates in, voltage out",
+      "tags": ["Logic", "Utility", "Sample and hold"]
+    }
+  ]
+}
